@@ -130,7 +130,7 @@ const price=p=>Math.round(Math.max(1,p.r-68)**2*.12*10+10)/10;
 function mkSquad(){sq='Ríos POR,Gómez DEF,Silva DEF,Pérez DEF,Sosa DEF,Díaz MED,Luna MED,Vega MED,Castro DEL,Rojas DEL,Funes DEL,Ortiz POR,Ibáñez DEF,Molinas DEF,Acosta MED,Ferreyra MED,Cabrera DEL,Medina DEL'.split(',').map(x=>{let[n,pos]=x.split(' ');return{n,pos,r:68+Math.floor(Math.random()*10),inj:0}});sel=null}
 const card=i=>{let p=sq[i];return`<button class="pl ${sel===i?'sel':''} ${p.inj?'inj':''}" onclick="pick(${i})"><b>${p.r}</b>${p.n}<br>${p.inj?'🚑 '+p.inj+' fechas':p.pos}</button>`};
 function fieldHTML(){if(!sq)mkSquad();return'<p class="muted">Tocá un jugador y después otro para cambiarlos.</p><div class="pitch">'+LINES.map(l=>'<div class="line">'+sq.slice(0,11).map((p,i)=>p.pos===l?card(i):'').join('')+'</div>').join('')+'</div><b>Suplentes</b><div class="bench">'+sq.slice(11).map((p,i)=>card(i+11)).join('')+'</div>'+sq.map((p,i)=>p.inj?`<p>🚑 ${p.n} <button class="btn" onclick="heal(${i})">Recuperar ($1M)</button></p>`:'').join('')}
-function draw(){$('squad').innerHTML=fieldHTML();if($('subs').style.display==='block')$('subs').innerHTML=`<button class="btn" onclick="closeSubs()">VOLVER AL PARTIDO</button> Cambios: ${subsLeft}`+fieldHTML()}
+function draw(){$('squad').innerHTML=fieldHTML();if($('subs').style.display==='block')$('subs').innerHTML=`<button class="btn" onclick="closeSubs()">CERRAR CANCHA</button> Cambios: ${subsLeft}`+fieldHTML()}
 function renderSquad(){draw()}
 function pick(i){if(sel===null)sel=i;else{let a=Math.min(sel,i),b=Math.max(sel,i),live=$('subs').style.display==='block';sel=null;if(a<11&&b>=11){if(sq[b].inj){alert('Está lesionado');return draw()}if(live){if(!subsLeft){alert('No te quedan cambios');return draw()}subsLeft--}}else if(a===b)return draw();[sq[a],sq[b]]=[sq[b],sq[a]]}draw()}
 function heal(i){if(budget<1e6)return alert('No alcanza la plata');budget-=1e6;sq[i].inj=0;$('budget').textContent='$'+(budget/1e6).toFixed(1)+'M';draw()}
@@ -179,5 +179,32 @@ const view=()=>{$('dtv').innerHTML=$('dta').value+`<span style="display:inline-b
 $('dta').onchange=$('dtc').oninput=view;view();
 $('dtok').onclick=()=>{let n=$('dtn').value.replace(/[<>&]/g,'').trim()||'Mi entrenador';window.dt=$('dta').value+' DT '+n;$('dt').style.display='none'};
 const r=renderCareer;renderCareer=()=>{r();$('careerSubtitle').textContent+=' · '+(window.dt||'')}})();
+</script>
+<div id="ask" style="display:none;position:fixed;inset:0;z-index:120;background:#000c;padding:35vh 30px;text-align:center"><h3 id="askt"></h3><button class="btn" id="si">SÍ</button> <button class="btn secondary" id="no">NO</button></div>
+<button class="btn secondary" id="salir" style="display:none;position:fixed;right:8px;top:8px;z-index:90">SALIR</button>
+<script>
+(()=>{const K='ft27';let keep=false;
+const ask=(t,y,n)=>{$('askt').textContent=t;$('ask').style.display='block';$('si').onclick=()=>{$('ask').style.display='none';y&&y()};$('no').onclick=()=>{$('ask').style.display='none';n&&n()}};
+leagues.find(l=>l.clubs.includes('Boca Juniors')).clubs=['River Plate','Boca Juniors','Racing','Independiente','San Lorenzo','Huracán','Vélez','Argentinos Juniors','Platense','Tigre','Lanús','Banfield','Talleres','Belgrano','Instituto','Rosario Central','Newell’s','Unión','Estudiantes (LP)','Gimnasia (LP)','Defensa y Justicia','Barracas Central','Deportivo Riestra','Central Córdoba','Atlético Tucumán','Independiente Rivadavia','Sarmiento','Gimnasia (M)','Godoy Cruz','Deportivo Madryn'];
+const arg=()=>league.clubs.includes('Godoy Cruz');
+const mk=makeFixtures;makeFixtures=()=>{mk();if(arg()){fixtures=fixtures.filter(f=>f.round<=29);fixtures.push(...fixtures.filter(f=>f.round===1).map(f=>({...f,round:30,home:f.away,away:f.home,result:null})))}};
+const tb=calcTable;calcTable=()=>{if(!arg()||round<=15||round>30)return tb();let all=fixtures;fixtures=all.filter(f=>f.round>15);let t=tb();fixtures=all;return t};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify({li:leagues.indexOf(league),club,teams,round,points,budget,played,tactics,fixtures,sq,dt:window.dt}))}catch(e){alert('No se pudo guardar')}};
+const st=startCareer;startCareer=i=>{st(i);$('salir').style.display='block';keep=false;ask('¿Querés guardar tu progreso?',()=>{keep=true;if(!sq)mkSquad();save()})};
+const fm=finishMatch;finishMatch=()=>{let r=match.round,was=round;fm();if(arg()&&(r===15||r===30)&&was<=r){let now=round;round=r;let t=calcTable().slice().sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)).slice(0,16).map(x=>x.team);round=now;let me=t.includes(club);while(t.length>1)t=t.slice(0,t.length/2).map((a,i)=>Math.random()<.55?a:t[t.length-1-i]);alert('🏆 Playoffs del '+(r===15?'Apertura':'Clausura')+': campeón '+t[0]+(me?'':' (no clasificaste)'));if(r===30)alert('🥇 Campeón de Liga (tabla anual): '+tb().slice().sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga))[0].team)}if(keep)save()};
+$('salir').onclick=()=>ask('¿Querés guardar el progreso antes de salir?',()=>{save();location.reload()},()=>location.reload());
+addEventListener('pagehide',()=>{if(keep)save()});
+const cv=$('stadium');if(cv.previousElementSibling)cv.previousElementSibling.style.display='none';
+let d=null;try{d=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(d)ask('¿Continuar tu partida con '+d.club+'?',()=>{league=leagues[d.li];({club,teams,round,points,budget,played,tactics,fixtures,sq}=d);window.dt=d.dt;keep=true;$('dt').style.display='none';$('salir').style.display='block';$('topClub').textContent=club+' · '+league.name;renderCareer();show('career')})})();
+</script>
+<style>#subs{position:static;padding:8px 0;background:none}</style>
+<script>
+(()=>{const R={'River Plate':['Santiago Beltrán|Ezequiel Centurión','Gonzalo Montiel,Nicolás Otamendi,Lautaro Rivero,Marcos Acuña|Lucas Martínez Quarta,Francisco Ortega,Giovanni González,Tobías Ramírez,Facundo González','Aníbal Moreno,Thiago Almada,Tomás Galván|Juan C. Portillo,Lucas Silva,Santiago Espíndola,Tobías Andrada,Juan C. Meza,Lautaro Pereyra','Ángel Correa,Santos Borré,Sebastián Driussi|Lucas Beltrán,Agustín Ruberto'],
+'Boca Juniors':['Álvaro Montero|Leandro Brey,Javier García','Leandro Lozano,Lautaro Di Lollo,Ayrton Costa,Lautaro Blanco|Nicolás Figal,Marco Pellegrino,Dylan Gorosito,Facundo Herrera,Malcom Braida','Leandro Paredes,Santiago Ascacíbar,Milton Delgado|Rodrigo Battaglia,Williams Alarcón,Alan Velasco,Carlos Palacios,Camilo Rey Domenech','Miguel Merentiel,Adam Bareiro,Sebastián Villa|Enner Valencia,Milton Giménez,Tomás Aranda']};
+const old=mkSquad;mkSquad=()=>{old();let t=R[club];if(!t)return;let a=[],b=[];t.forEach((l,i)=>{let pos=['POR','DEF','MED','DEL'][i],[x,y]=l.split('|');const f=(s,arr,base)=>s.split(',').forEach(n=>arr.push({n,pos,r:base+n.length%5,inj:0}));f(x,a,81);f(y,b,74)});sq=[...a,...b]};
+const box=$('subs'),cb=[...document.querySelectorAll('button')].find(x=>x.textContent.includes('CAMBIOS'));$('stadium').before(box);
+cb.onclick=()=>{if(box.style.display==='block')return closeSubs();if(!paused&&elapsed)pauseMatch();box.style.display='block';draw();box.scrollIntoView({behavior:'smooth'})};
+$('stadium').before(cb);const op=openMatch;openMatch=r=>{box.style.display='none';op(r)}})();
 </script>
 </body></html>
