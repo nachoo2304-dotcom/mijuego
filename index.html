@@ -34,7 +34,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;p
 .fixture:last-child{border:0}.round{color:#9cbaa4;font-size:11px}.home{text-align:right}.away{text-align:left}.result{text-align:center;font-weight:bold}.fixture.mine{background:#21432d}
 .playerrow{display:flex;justify-content:space-between;gap:8px;padding:10px;border-bottom:1px solid #ffffff18}
 .panelbox{background:#0a1b12;border:1px solid #34573e;border-radius:12px;padding:14px;margin-bottom:12px}
-#matchScreen{display:none}.matchtop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.matchtop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .scoreboard{background:linear-gradient(110deg,#153b26,#0b2116);border:1px solid #52765a;border-radius:12px;text-align:center;padding:18px;margin:14px 0}
 .score{font-size:clamp(34px,8vw,58px);font-weight:1000}.clock{font-size:14px;color:#b8d2bf}
 .pitch{height:155px;border:2px solid #d6efda;border-radius:5px;background:repeating-linear-gradient(90deg,#267642 0 10%,#2d8249 10% 20%);position:relative;overflow:hidden;margin:12px 0}
@@ -63,7 +63,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;p
 <div id="tab-tactics" class="tabcontent" style="display:none"><div class="panelbox"><h3>Plan de partido</h3><div class="grid"><div><label>FORMACIÓN</label><select id="formation"><option>4-3-3</option><option>4-4-2</option><option>4-2-3-1</option><option>3-5-2</option><option>5-3-2</option></select></div><div><label>ESTILO</label><select id="style"><option>Equilibrado</option><option>Posesión</option><option>Presión alta</option><option>Contraataque</option><option>Defensivo</option></select></div><div><label>MENTALIDAD</label><select id="mentality"><option>Normal</option><option>Ofensiva</option><option>Muy ofensiva</option><option>Defensiva</option></select></div></div><p class="muted">Tus decisiones influyen en la simulación de los próximos partidos.</p><button class="btn" id="saveTactics">GUARDAR TÁCTICAS</button><span id="tacticSaved" class="muted"></span></div></div>
 <div id="tab-transfers" class="tabcontent" style="display:none"><div class="panelbox"><h3>Mercado de fichajes</h3><p>Observá jugadores disponibles y reforzá tu equipo.</p><div id="market"></div></div></div>
 </section>
-<section id="matchScreen">
+<section id="matchScreen" class="screen">
 <div class="matchtop"><button class="btn secondary" id="backCareer">← Carrera</button><b id="matchRound">JORNADA 1</b></div>
 <div class="scoreboard"><div id="matchTeams">TU CLUB vs RIVAL</div><div class="score" id="matchScore">0 - 0</div><div class="clock" id="matchClock">00:00 · PRIMER TIEMPO</div></div>
 <div class="pitch" id="miniPitch"></div>
@@ -149,7 +149,7 @@ const cb=document.createElement('button');cb.className='btn';cb.textContent='�
 <canvas id="stadium" width="640" height="400" style="width:100%;border-radius:10px;display:block;margin:8px 0"></canvas>
 <script>
 (()=>{const cv=$('stadium');$('matchEvents').before(cv);const g=cv.getContext('2d');
-const COL=[['boca','#0b3d91','#ffd100'],['river','#fff','#d50000'],['racing','#6cc5ee','#fff'],['independiente','#d50000','#fff'],['san lorenzo','#14286e','#c8102e'],['talleres','#001f5b','#fff'],['belgrano','#4fb3e8','#111'],['instituto','#d50000','#fff'],['estudiantes','#d50000','#fff'],['central','#003da5','#ffd100'],['newell','#c8102e','#111'],['velez','#fff','#1b3f94'],['huracan','#fff','#d50000'],['madrid','#fff','#7a52b3'],['barcelona','#a50044','#004d98'],['atletico','#cb3524','#fff'],['city','#6cabdd','#fff'],['united','#da291c','#111'],['liverpool','#c8102e','#fff'],['arsenal','#ef0107','#fff'],['chelsea','#034694','#fff'],['juventus','#fff','#111'],['inter','#0057b8','#111'],['milan','#fb090b','#111'],['paris','#004170','#da291c'],['bayern','#dc052d','#fff'],['dortmund','#fde100','#111']];
+const COL=[['boca','#0b3d91','#ffd100'],['river','#fff','#d50000'],['racing','#6cc5ee','#fff'],['independiente','#d50000','#fff'],['san lorenzo','#14286e','#c8102e'],['talleres','#001f5b','#fff'],['belgrano','#4fb3e8','#111'],['instituto','#d50000','#fff'],['estudiantes','#d50000','#fff'],['central','#003da5','#ffd100'],['newell','#c8102e','#111'],['lanus','#7a1232','#fff'],['velez','#fff','#1b3f94'],['huracan','#fff','#d50000'],['madrid','#fff','#7a52b3'],['barcelona','#a50044','#004d98'],['atletico','#cb3524','#fff'],['city','#6cabdd','#fff'],['united','#da291c','#111'],['liverpool','#c8102e','#fff'],['arsenal','#ef0107','#fff'],['chelsea','#034694','#fff'],['juventus','#fff','#111'],['inter','#0057b8','#111'],['milan','#fb090b','#111'],['paris','#004170','#da291c'],['bayern','#dc052d','#fff'],['dortmund','#fde100','#111']];
 const colors=name=>{let k=norm(name),c=COL.find(x=>k.includes(x[0]));if(c)return[c[1],c[2]];let h=[...k].reduce((a,ch)=>(a*31+ch.charCodeAt(0))%360,0);return[`hsl(${h},75%,45%)`,'#fff']};
 function stand(y,c,name,t){g.fillStyle='#222';g.fillRect(0,y,640,80);
 for(let i=0;i<400;i++){let x=(i%80)*8+4,row=i/80|0,j=paused?0:Math.sin(t/120+i*7)*2;g.fillStyle=c[(i*7+row)%3?0:1];g.fillRect(x-3,y+8+row*15+j,6,9);g.fillStyle='#e0ac7e';g.fillRect(x-2,y+4+row*15+j,4,4)}
@@ -163,5 +163,21 @@ const m=paused?0:t/900,bx=320+Math.sin(m*.8)*260,by=200+Math.sin(m*1.7)*85;
 [[h,0],[a,1]].forEach(([c,s])=>{[[35,200],[120,125],[115,175],[115,225],[120,275],[230,140],[215,200],[230,260],[360,130],[385,200],[360,270]].forEach(([x,y],i)=>{let px=s?640-x:x;px+=(bx-px)*(i?.25:.03)+Math.sin(m*2+i+s*3)*8;let py=y+(by-y)*(i?.2:.3);g.fillStyle=c[0];g.beginPath();g.arc(px,py,7,0,7);g.fill();g.strokeStyle=c[1];g.stroke()})});
 g.fillStyle='#fff';g.beginPath();g.arc(bx,by,4,0,7);g.fill()}
 requestAnimationFrame(frame)})();
+</script>
+<style>.crest{clip-path:polygon(0 0,100% 0,100% 65%,50% 100%,0 65%);border-radius:0!important;color:#fff!important;text-shadow:0 0 3px #000,0 0 3px #000}
+#dt{position:fixed;inset:0;z-index:100;background:#10291b;overflow:auto;padding:24px}#dt input,#dt select{margin:6px 0 16px}</style>
+<div id="dt"><h2>Creá tu director técnico</h2><div id="dtv" style="font-size:64px;text-align:center"></div>
+<label>NOMBRE DEL DT</label><input id="dtn" placeholder="Mi entrenador" maxlength="20">
+<label>APARIENCIA</label><select id="dta"><option>🧑‍💼</option><option>👨‍💼</option><option>👩‍💼</option><option>🧔</option><option>👴</option><option>😎</option></select>
+<label>COLOR DE CAMISETA</label><input type="color" id="dtc" value="#1fa85a" style="height:50px">
+<button class="btn" id="dtok">CONTINUAR</button></div>
+<script>
+(()=>{const C=[['river','#fff','#d50000'],['boca','#0b3d91','#ffd100'],['racing','#6cc5ee','#fff'],['independiente','#d50000','#8b0000'],['san lorenzo','#14286e','#c8102e'],['talleres','#001f5b','#fff'],['belgrano','#4fb3e8','#111'],['estudiantes','#d50000','#fff'],['central','#003da5','#ffd100'],['newell','#c8102e','#111'],['velez','#fff','#1b3f94'],['lanus','#7a1232','#fff']];
+const paint=()=>document.querySelectorAll('#clubGrid .club-card').forEach(b=>{let n=b.querySelector('b').textContent,k=norm(n),c=C.find(x=>k.includes(x[0])),h=[...k].reduce((a,ch)=>(a*31+ch.charCodeAt(0))%360,0),[a,z]=c?[c[1],c[2]]:['hsl('+h+',70%,40%)','#fff'];b.querySelector('.crest').style.background=`repeating-linear-gradient(90deg,${a} 0 9px,${z} 9px 18px)`});
+new MutationObserver(paint).observe($('clubGrid'),{childList:true});
+const view=()=>{$('dtv').innerHTML=$('dta').value+`<span style="display:inline-block;width:50px;height:56px;margin-left:12px;background:${$('dtc').value};clip-path:polygon(25% 0,75% 0,100% 25%,80% 38%,80% 100%,20% 100%,20% 38%,0 25%)"></span>`};
+$('dta').onchange=$('dtc').oninput=view;view();
+$('dtok').onclick=()=>{let n=$('dtn').value.replace(/[<>&]/g,'').trim()||'Mi entrenador';window.dt=$('dta').value+' DT '+n;$('dt').style.display='none'};
+const r=renderCareer;renderCareer=()=>{r();$('careerSubtitle').textContent+=' · '+(window.dt||'')}})();
 </script>
 </body></html>
